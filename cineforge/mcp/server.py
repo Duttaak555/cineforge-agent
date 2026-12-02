@@ -4,7 +4,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 
 from cineforge.config import settings
-from cineforge.core.exporter import export_to_otio, render_master_mp4
+from cineforge.core.exporter import export_to_otio, export_to_srt, render_master_mp4
 from cineforge.core.orchestrator import VideoOrchestrator
 from cineforge.providers.base import LipSyncProvider, TTSProvider, VideoProvider, VLMQAProvider
 from cineforge.providers.hybrid import resolve_hybrid_providers
@@ -165,8 +165,11 @@ async def run_pipeline(
         provider_summary = "mock (offline zero-GPU)"
 
     shotlist = await orch.run(v_prov, t_prov, q_prov, l_prov, allow_partial=allow_partial)
-    bible, _, _ = orch.load_state()
+    bible, _, script = orch.load_state()
     otio_path = export_to_otio(shotlist, proj_dir / f"{project_id}.otio", fps=bible.fps)
+    srt_path = (
+        export_to_srt(shotlist, script, proj_dir / f"{project_id}.srt") if script is not None else None
+    )
     mp4_path, is_signed = render_master_mp4(
         shotlist,
         bible,
@@ -178,7 +181,8 @@ async def run_pipeline(
     failed = [s.shot_id for s in shotlist.shots if s.status != ShotStatus.APPROVED]
     c2pa_status = "C2PA X.509 Signed" if is_signed else "Unsigned Provenance Sidecar (.unsigned_c2pa.json)"
     status_label = f"Completed (Partial — skipped QA-failed shots: {failed})" if failed else "Completed"
-    return f"{status_label} [{provider_summary}]! Master MP4: {mp4_path.resolve()} [{c2pa_status}] | NLE: {otio_path.resolve()} | Spend: ${shotlist.spent_usd:.2f}"
+    srt_part = f" | SRT: {srt_path.resolve()}" if srt_path is not None else ""
+    return f"{status_label} [{provider_summary}]! Master MP4: {mp4_path.resolve()} [{c2pa_status}] | NLE: {otio_path.resolve()}{srt_part} | Spend: ${shotlist.spent_usd:.2f}"
 
 
 def main() -> None:
