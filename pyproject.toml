@@ -1,11 +1,12 @@
 [project]
 name = "cineforge-agent"
-version = "0.1.9"
+version = "0.2.0"
 description = "Schema-first, self-healing multi-agent AI video studio with MCP 2.x, C2PA provenance, and NLE export."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 dependencies = [
+    "pillow>=10.0.0",
     "pydantic>=2.9.0",
     "pydantic-settings>=2.5.0",
     "mcp[cli]>=2.0.0",
@@ -40,5 +41,6 @@ ignore_missing_imports = true
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
+markers = ["live_smoke: opt-in end-to-end smoke test requiring live GPU/media services"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
